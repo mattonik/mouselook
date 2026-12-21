@@ -52,10 +52,12 @@ extension BrowserViewController {
         return UIMenu(options: .displayInline, children: actions)
     }
 
-    private func promptForURL() {
+    func promptForURL() {
         let alert = UIAlertController(title: "Open URL", message: nil, preferredStyle: .alert)
         alert.addTextField { field in
             field.text = self.webView.url?.absoluteString ?? Settings.homeURL.absoluteString
+            if field.text == "about:blank" { field.text = "" }
+            field.placeholder = "example.com"
             field.keyboardType = .URL
             field.autocapitalizationType = .none
             field.autocorrectionType = .no
@@ -64,12 +66,14 @@ extension BrowserViewController {
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Open", style: .default) { [weak self] _ in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
-            self?.webView.load(URLRequest(url: url))
+            // "Any website" has no home of its own: the page opened is it.
+            if ServiceProfile.current.id == ServiceProfile.generic.id { Settings.homeURL = url }
+            self?.loadPage(url)
         })
         alert.addAction(UIAlertAction(title: "Open and set as Home", style: .default) { [weak self] _ in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
             Settings.homeURL = url
-            self?.webView.load(URLRequest(url: url))
+            self?.loadPage(url)
         })
         present(alert, animated: true)
     }

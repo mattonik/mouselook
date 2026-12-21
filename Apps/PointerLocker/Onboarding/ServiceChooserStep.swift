@@ -27,15 +27,17 @@ struct ServiceChooserStep: View {
                         }
                     }
                 }
-                ForEach(services.filter(\.isDemo), id: \.id) { demo in
+                if services.contains(where: \.listedApart) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("No account yet?")
+                        Text("Or try something else")
                             .font(.headline)
                             .foregroundStyle(.secondary)
                             .accessibilityAddTraits(.isHeader)
-                        Button { onChoose(demo) } label: { ServiceCard(service: demo) }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Continues to setup for \(demo.name)")
+                        ForEach(services.filter(\.listedApart), id: \.id) { service in
+                            Button { onChoose(service) } label: { ServiceCard(service: service) }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Continues to setup for \(service.name)")
+                        }
                     }
                 }
             }

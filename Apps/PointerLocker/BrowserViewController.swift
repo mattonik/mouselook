@@ -120,6 +120,10 @@ final class BrowserViewController: UIViewController {
             guard let self else { return }
             if self.webView.url == nil { self.loadPage(Settings.startPage) } else { self.webView.reload() }
         }
+        // "Any website" starts empty: ask where to go.
+        if ServiceProfile.current.id == ServiceProfile.generic.id, Settings.homeURL.absoluteString == "about:blank" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.promptForURL() }
+        }
     }
 
     /// Loads a page; the bundled demo is a file the web view must be allowed to read.

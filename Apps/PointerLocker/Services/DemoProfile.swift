@@ -26,6 +26,6 @@ extension ServiceProfile {
         ),
         category: .create,
         healthChecks: [],
-        isDemo: true
+        listedApart: true
     )
 }
