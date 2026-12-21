@@ -27,7 +27,7 @@ final class ServicePresentationTests: XCTestCase {
         XCTAssertTrue(demo.listedApart)
         XCTAssertTrue(demo.homeURL.isFileURL, "loads from the app bundle, not the network")
         XCTAssertTrue(FileManager.default.fileExists(atPath: demo.homeURL.path))
-        XCTAssertEqual(ServiceProfile.selectable.filter(\.listedApart).count, 1)
+        XCTAssertEqual(ServiceProfile.selectable.filter(\.listedApart).count, 2, "the demo and Any website")
     }
 
     func testGeForceNowTellsYouToUse1080p() {
