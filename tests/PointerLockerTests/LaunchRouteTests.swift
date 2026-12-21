@@ -28,9 +28,13 @@ final class LaunchRouteTests: XCTestCase {
         XCTAssertEqual(LaunchRoute.resolve(serviceID: "figma"), .browser("figma"))
     }
 
-    func testUnknownOrInternalServicesGoBackToOnboarding() {
+    func testUnknownServicesGoBackToOnboarding() {
         XCTAssertEqual(LaunchRoute.resolve(serviceID: "removed-in-a-later-version"), .onboarding)
-        XCTAssertEqual(LaunchRoute.resolve(serviceID: "generic"), .onboarding, "not user-selectable")
+    }
+
+    func testAnyWebsiteAndTheDemoOpenDirectly() {
+        XCTAssertEqual(LaunchRoute.resolve(serviceID: "generic"), .browser("generic"))
+        XCTAssertEqual(LaunchRoute.resolve(serviceID: "demo"), .browser("demo"))
     }
 
     func testFinishingOnboardingSavesTheChoice() {

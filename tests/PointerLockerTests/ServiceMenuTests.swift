@@ -45,10 +45,10 @@ final class ServiceMenuTests: XCTestCase {
 
     func testTheMenuListsTheServicesAndMarksTheCurrentOne() {
         let entries = ServiceSwitch.menuEntries(current: "figma")
-        XCTAssertEqual(entries.map(\.name), ["Figma", "GeForce NOW"])
-        XCTAssertEqual(entries.map(\.subtitle), ["Create", "Play"])
-        XCTAssertEqual(entries.map(\.isCurrent), [true, false])
-        XCTAssertEqual(entries.map(\.symbol), [ServiceProfile.figma.artwork.symbol, ServiceProfile.geforceNow.artwork.symbol])
+        XCTAssertEqual(entries.map(\.name), ["Figma", "GeForce NOW", "Mouselook demo", "Any website"])
+        XCTAssertEqual(entries.map(\.subtitle), ["Create", "Play", "Create", "Play"])
+        XCTAssertEqual(entries.map(\.isCurrent), [true, false, false, false])
+        XCTAssertEqual(entries.map(\.symbol), [ServiceProfile.figma.artwork.symbol, ServiceProfile.geforceNow.artwork.symbol, ServiceProfile.demo.artwork.symbol, ServiceProfile.generic.artwork.symbol])
     }
 
     func testNoServicesSectionWithOnlyOneService() {

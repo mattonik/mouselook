@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouselook demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b10; color: #f2f2f7;
+    font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px 0; box-sizing: border-box; overflow-y: auto; }
+  h1 { margin: 0; font-size: 28px; }
+  p { margin: 0; max-width: 560px; text-align: center; color: #aeaeb8; }
+  #pad { position: relative; width: min(90vw, 640px); height: min(48vh, 360px); border-radius: 16px;
+    background: #17171f; border: 2px solid #2c2c38; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  #pad.locked { border-color: #30d158; }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  #dot { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #0a84ff; left: 50%; top: 50%; display: none; }
+  .locked #dot { display: block; } .locked #hint { display: none; }
+  table { border-collapse: collapse; } td { padding: 4px 14px; font-variant-numeric: tabular-nums; } td:first-child { color: #aeaeb8; text-align: right; }
+  #state { font-weight: 600; } .ok { color: #30d158; }
+  main { width: min(94vw, 760px); display: flex; flex-direction: column; gap: 22px; align-items: stretch; }
+  section { background: #17171f; border: 1px solid #2c2c38; border-radius: 16px; padding: 18px; }
+  h2 { margin: 0 0 4px; font-size: 20px; } section > p { text-align: left; max-width: none; margin-bottom: 12px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: flex; align-items: center; gap: 10px; background: #0b0b10; border: 1px solid #2c2c38; border-radius: 10px; padding: 8px 12px; }
+  .field label { color: #aeaeb8; cursor: ew-resize; user-select: none; -webkit-user-select: none; font-weight: 600; padding: 6px 4px; touch-action: none; }
+  .field.active { border-color: #30d158; } .field.active label { color: #30d158; }
+  .field output { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+  #view { width: 100%; height: min(42vh, 320px); border-radius: 12px; display: block; background: #000; cursor: pointer; touch-action: none; }
+  #view.locked { outline: 2px solid #30d158; }
+  #bar { display: flex; justify-content: space-between; margin-top: 8px; color: #aeaeb8; font-variant-numeric: tabular-nums; }
+  #state.ok { color: #30d158; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Mouselook demo</h1>
+    <p style="text-align:left">Two things that need pointer lock, like games and design tools. No account or sign-in needed. To release the mouse, hold Esc or press ⌘ + .</p>
+  </div>
+  <section>
+    <h2>1. Number scrubbing</h2>
+    <p>Press and hold a label, then drag sideways. The value keeps changing past the edge of the screen, as in Figma's inspector. Release the button to let go.</p>
+    <div class="row">
+      <div class="field" id="f-x"><label>X</label><output>0</output></div>
+      <div class="field" id="f-rot"><label>Rotation</label><output>0°</output></div>
+      <div class="field" id="f-op"><label>Opacity</label><output>100%</output></div>
+    </div>
+  </section>
+  <section>
+    <h2>2. Look around</h2>
+    <p>Click the scene, then move the mouse to look in any direction, as in a first-person game. The view turns without end.</p>
+    <canvas id="view" aria-label="Click to lock the pointer and look around"></canvas>
+    <div id="bar"><span>Pointer lock: <b id="state">Released</b></span><span id="angles">yaw 0°  pitch 0°</span></div>
+  </section>
+</main>
+<script>
+(() => {
+  const lockedEl = () => document.pointerLockElement;
+  const stateEl = document.getElementById("state");
+  // Number fields: drag the label while the pointer is locked.
+  const fields = [
+    {id: "f-x", value: 0, step: 1, fmt: v => String(Math.round(v))},
+    {id: "f-rot", value: 0, step: 1, fmt: v => Math.round(v) + "°"},
+    {id: "f-op", value: 100, step: 0.5, min: 0, max: 100, fmt: v => Math.round(v) + "%"},
+  ];
+  let dragging = null;
+  for (const f of fields) {
+    f.el = document.getElementById(f.id); f.out = f.el.querySelector("output"); const label = f.el.querySelector("label");
+    label.addEventListener("mousedown", e => { dragging = f; f.el.classList.add("active"); label.requestPointerLock(); e.preventDefault(); });
+  }
+  const endDrag = () => { if (!dragging) return; dragging.el.classList.remove("active"); dragging = null; if (lockedEl()) document.exitPointerLock(); };
+  document.addEventListener("mouseup", endDrag);
+  // Look-around scene.
+  const cv = document.getElementById("view"), ctx = cv.getContext("2d");
+  let yaw = 0, pitch = 0;
+  const pillars = Array.from({length: 24}, (_, i) => ({a: i / 24 * Math.PI * 2, d: 6 + (i * 7 % 5), h: 1 + (i * 3 % 4) * .6, c: `hsl(${i * 15},70%,55%)`}));
+  function draw() {
+    const w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    const f = w / 2 / Math.tan(Math.PI / 4), hz = h / 2 + Math.tan(pitch) * f;
+    ctx.fillStyle = "#14233f"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#1c1c24"; ctx.fillRect(0, Math.max(0, Math.min(h, hz)), w, h);
+    for (const p of pillars.slice().sort((a, b) => b.d - a.d)) {
+      let da = ((p.a - yaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI; // -π..π
+      if (Math.abs(da) > Math.PI / 2.2) continue;
+      const z = p.d * Math.cos(da), x = w / 2 + Math.tan(da) * f, sz = f / z;
+      ctx.fillStyle = p.c; ctx.fillRect(x - sz * .25, hz + sz * (1 - p.h * 1.5), sz * .5, sz * p.h * 1.5); // stands on the floor, eye 1 unit up
+    }
+    ctx.fillStyle = "#fff"; ctx.fillRect(w / 2 - 1, h / 2 - 10, 2, 20); ctx.fillRect(w / 2 - 10, h / 2 - 1, 20, 2);
+    document.getElementById("angles").textContent = `yaw ${Math.round(yaw * 180 / Math.PI) % 360}°  pitch ${Math.round(pitch * 180 / Math.PI)}°`;
+  }
+  cv.addEventListener("click", () => { if (lockedEl() !== cv) cv.requestPointerLock(); });
+  document.addEventListener("pointerlockchange", () => {
+    const el = lockedEl(); cv.classList.toggle("locked", el === cv);
+    stateEl.textContent = el ? "Locked" : "Released"; stateEl.className = el ? "ok" : "";
+    if (!el && dragging) { dragging.el.classList.remove("active"); dragging = null; }
+  });
+  document.addEventListener("pointerlockerror", () => { stateEl.textContent = "Could not lock"; });
+  document.addEventListener("mousemove", e => {
+    if (dragging) { const f = dragging; f.value += e.movementX * f.step;
+      if (f.min !== undefined) f.value = Math.max(f.min, Math.min(f.max, f.value));
+      f.out.textContent = f.fmt(f.value);
+    } else if (lockedEl() === cv) {
+      yaw += e.movementX * .005; pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * .005)); draw();
+    }
+  });
+  addEventListener("resize", draw); draw();
+})();
+</script>
+</body>
+</html>

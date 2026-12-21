@@ -39,13 +39,13 @@ enum ServiceCategory: CaseIterable {
 
     /// The services in this world, as a comma-separated list for Welcome.
     func serviceNames(in services: [ServiceProfile]) -> String {
-        services.filter { $0.category == self }.map(\.name).joined(separator: ", ")
+        services.filter { $0.category == self && !$0.listedApart }.map(\.name).joined(separator: ", ")
     }
 
     /// Services grouped by world, Create first; worlds without services are left out.
     static func groups(of services: [ServiceProfile]) -> [(category: ServiceCategory, services: [ServiceProfile])] {
         allCases.compactMap { category in
-            let members = services.filter { $0.category == category }
+            let members = services.filter { $0.category == category && !$0.listedApart }
             return members.isEmpty ? nil : (category, members)
         }
     }

@@ -27,6 +27,19 @@ struct ServiceChooserStep: View {
                         }
                     }
                 }
+                if services.contains(where: \.listedApart) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Or try something else")
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(services.filter(\.listedApart), id: \.id) { service in
+                            Button { onChoose(service) } label: { ServiceCard(service: service) }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Continues to setup for \(service.name)")
+                        }
+                    }
+                }
             }
             .frame(maxWidth: 640, alignment: .leading)
             .padding(32)

@@ -76,11 +76,14 @@ struct ServiceProfile {
     /// hands on the screen mid-game shouldn't drop the mouse. Hold Esc and
     /// ⌘ + . always release it.
     var releasesOnThreeFingerTap = true
+    /// The demo page and "Any website": listed apart in the chooser, under
+    /// their own heading, and left out of the Welcome cards.
+    var listedApart = false
 
-    static let all: [ServiceProfile] = [.geforceNow, .figma, .generic]
+    static let all: [ServiceProfile] = [.geforceNow, .figma, .demo, .generic]
 
-    /// What onboarding and Settings offer. `generic` stays internal.
-    static let selectable: [ServiceProfile] = [.figma, .geforceNow]
+    /// What onboarding and Settings offer.
+    static let selectable: [ServiceProfile] = [.figma, .geforceNow, .demo, .generic]
 
     static func profile(id: String) -> ServiceProfile? {
         all.first { $0.id == id }
@@ -98,16 +101,17 @@ struct ServiceProfile {
     /// Any page that streams into a <video>; no disguise, no queue detection.
     static let generic = ServiceProfile(
         id: "generic",
-        name: "Other website",
+        name: "Any website",
         homeURL: URL(string: "about:blank")!,
         identity: .webKitDefault,
         sessionPhaseScript: "[...document.querySelectorAll('video')].some(v => v.srcObject && !v.paused) ? 2 : 0",
-        tagline: "Any page that asks for pointer lock",
+        tagline: "Open any address, for pages that ask for pointer lock",
         artwork: ServiceArtwork(symbol: "globe", colors: (.systemGray, .darkGray)),
         setupTips: [],
         wording: .neutral,
         category: .play,
-        healthChecks: []
+        healthChecks: [],
+        listedApart: true
     )
 
     /// The identity in effect, given the user's "use browser identity" choice.
