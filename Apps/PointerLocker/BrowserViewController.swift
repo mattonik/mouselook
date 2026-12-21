@@ -115,10 +115,19 @@ final class BrowserViewController: UIViewController {
         pageObservation = webView.observe(\.url, options: [.new]) { webView, _ in
             if let url = webView.url { Settings.rememberPage(url, for: .current) }
         }
-        webView.load(URLRequest(url: Settings.startPage))
+        loadPage(Settings.startPage)
         loadingView.show(serviceName: ServiceProfile.current.name) { [weak self] in
             guard let self else { return }
-            if self.webView.url == nil { self.webView.load(URLRequest(url: Settings.startPage)) } else { self.webView.reload() }
+            if self.webView.url == nil { self.loadPage(Settings.startPage) } else { self.webView.reload() }
+        }
+    }
+
+    /// Loads a page; the bundled demo is a file the web view must be allowed to read.
+    func loadPage(_ url: URL) {
+        if url.isFileURL {
+            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        } else {
+            webView.load(URLRequest(url: url))
         }
     }
 
@@ -355,7 +364,7 @@ final class BrowserViewController: UIViewController {
         let url = loadFailure?.url
         loadFailure = nil
         statusOverlay.hide()
-        if let url { webView.load(URLRequest(url: url)) } else { webView.reload() }
+        if let url { loadPage(url) } else { webView.reload() }
     }
 
     private func watchNetwork() {

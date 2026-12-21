@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouselook demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b10; color: #f2f2f7;
+    font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; box-sizing: border-box; }
+  h1 { margin: 0; font-size: 28px; }
+  p { margin: 0; max-width: 560px; text-align: center; color: #aeaeb8; }
+  #pad { position: relative; width: min(90vw, 640px); height: min(48vh, 360px); border-radius: 16px;
+    background: #17171f; border: 2px solid #2c2c38; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  #pad.locked { border-color: #30d158; }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  #dot { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #0a84ff; left: 50%; top: 50%; display: none; }
+  .locked #dot { display: block; } .locked #hint { display: none; }
+  table { border-collapse: collapse; } td { padding: 4px 14px; font-variant-numeric: tabular-nums; } td:first-child { color: #aeaeb8; text-align: right; }
+  #state { font-weight: 600; } .ok { color: #30d158; }
+</style>
+</head>
+<body>
+  <h1>Mouselook demo</h1>
+  <p>A page that uses the same pointer lock API as games and design tools. No account or sign-in needed.</p>
+  <div id="pad" role="button" tabindex="0" aria-label="Tap to lock the pointer"><div id="hint">Click or tap here to lock the pointer</div><div id="dot"></div></div>
+  <table>
+    <tr><td>Pointer lock</td><td id="state">Released</td></tr>
+    <tr><td>Movement (movementX, movementY)</td><td id="move">0, 0</td></tr>
+    <tr><td>Total distance moved</td><td id="total">0</td></tr>
+  </table>
+  <p>Move the mouse or trackpad: the dot keeps moving without ever reaching an edge. To release, hold Esc or press ⌘ + .</p>
+<script>
+(() => {
+  const pad = document.getElementById("pad"), dot = document.getElementById("dot");
+  const state = document.getElementById("state"), move = document.getElementById("move"), total = document.getElementById("total");
+  let x = 0, y = 0, dist = 0;
+  const locked = () => document.pointerLockElement === pad;
+  const lock = () => { if (!locked()) pad.requestPointerLock(); };
+  pad.addEventListener("click", lock);
+  pad.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") lock(); });
+  document.addEventListener("pointerlockchange", () => {
+    const on = locked();
+    pad.classList.toggle("locked", on);
+    state.textContent = on ? "Locked" : "Released";
+    state.className = on ? "ok" : "";
+  });
+  document.addEventListener("pointerlockerror", () => { state.textContent = "Could not lock"; });
+  document.addEventListener("mousemove", e => {
+    if (!locked()) return;
+    const w = pad.clientWidth, h = pad.clientHeight;
+    x = ((x + e.movementX) % w + w) % w; y = ((y + e.movementY) % h + h) % h;
+    dist += Math.hypot(e.movementX, e.movementY);
+    dot.style.left = x + "px"; dot.style.top = y + "px";
+    move.textContent = Math.round(e.movementX) + ", " + Math.round(e.movementY);
+    total.textContent = Math.round(dist) + " px";
+  });
+})();
+</script>
+</body>
+</html>

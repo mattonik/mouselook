@@ -27,7 +27,7 @@ extension BrowserViewController {
                      attributes: webView.canGoBack ? [] : .disabled) { [weak self] _ in self?.webView.goBack() },
             UIAction(title: "Reload", image: UIImage(systemName: "arrow.clockwise")) { [weak self] _ in self?.webView.reload() },
             UIAction(title: "Home", image: UIImage(systemName: "house")) { [weak self] _ in
-                self?.webView.load(URLRequest(url: Settings.homeURL))
+                self?.loadPage(Settings.homeURL)
             },
             UIAction(title: "Open URL…", image: UIImage(systemName: "link")) { [weak self] _ in self?.promptForURL() },
         ])

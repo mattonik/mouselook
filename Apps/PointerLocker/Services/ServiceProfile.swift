@@ -76,11 +76,14 @@ struct ServiceProfile {
     /// hands on the screen mid-game shouldn't drop the mouse. Hold Esc and
     /// ⌘ + . always release it.
     var releasesOnThreeFingerTap = true
+    /// The bundled page with no account (DemoProfile.swift): listed apart in
+    /// the chooser, and left out of the Welcome cards.
+    var isDemo = false
 
-    static let all: [ServiceProfile] = [.geforceNow, .figma, .generic]
+    static let all: [ServiceProfile] = [.geforceNow, .figma, .demo, .generic]
 
     /// What onboarding and Settings offer. `generic` stays internal.
-    static let selectable: [ServiceProfile] = [.figma, .geforceNow]
+    static let selectable: [ServiceProfile] = [.figma, .geforceNow, .demo]
 
     static func profile(id: String) -> ServiceProfile? {
         all.first { $0.id == id }

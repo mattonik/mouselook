@@ -3,8 +3,8 @@ import XCTest
 @testable import PointerLocker
 
 final class ServicePresentationTests: XCTestCase {
-    func testOnboardingOffersFigmaThenGeForceNowButNotTheGenericProfile() {
-        XCTAssertEqual(ServiceProfile.selectable.map(\.id), ["figma", "geforcenow"])
+    func testOnboardingOffersFigmaGeForceNowAndTheDemoButNotTheGenericProfile() {
+        XCTAssertEqual(ServiceProfile.selectable.map(\.id), ["figma", "geforcenow", "demo"])
     }
 
     func testEverySelectableServiceCanBePresented() {
@@ -12,7 +12,7 @@ final class ServicePresentationTests: XCTestCase {
             XCTAssertFalse(profile.name.isEmpty, profile.id)
             XCTAssertFalse(profile.tagline.isEmpty, profile.id)
             XCTAssertNotNil(UIImage(systemName: profile.artwork.symbol), "\(profile.id) artwork symbol")
-            XCTAssertFalse(profile.setupTips.isEmpty, profile.id)
+            if !profile.isDemo { XCTAssertFalse(profile.setupTips.isEmpty, profile.id) }
             for tip in profile.setupTips {
                 XCTAssertNotNil(UIImage(systemName: tip.symbol), "\(profile.id) tip \(tip.id) symbol")
                 XCTAssertFalse(tip.title.isEmpty)
@@ -20,6 +20,14 @@ final class ServicePresentationTests: XCTestCase {
             }
             XCTAssertEqual(Set(profile.setupTips.map(\.id)).count, profile.setupTips.count, "tip ids unique")
         }
+    }
+
+    func testDemoPageIsBundledAndNeedsNoAccount() {
+        let demo = ServiceProfile.demo
+        XCTAssertTrue(demo.isDemo)
+        XCTAssertTrue(demo.homeURL.isFileURL, "loads from the app bundle, not the network")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: demo.homeURL.path))
+        XCTAssertEqual(ServiceProfile.selectable.filter(\.isDemo).count, 1)
     }
 
     func testGeForceNowTellsYouToUse1080p() {
