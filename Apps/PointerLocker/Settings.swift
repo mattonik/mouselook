@@ -63,10 +63,27 @@ enum Settings {
     }
 
     /// Whether pages may use the microphone. `.ask` shows the app's own prompt
-    /// once and remembers the answer, instead of WebKit asking every session.
+    /// once per site and remembers the answer for that site, instead of WebKit
+    /// asking every session.
     static var microphone: MicrophoneAccess {
         get { defaults.string(forKey: "microphone").flatMap(MicrophoneAccess.init) ?? .ask }
         set { defaults.set(newValue.rawValue, forKey: "microphone") }
+    }
+
+    /// Per-site microphone answers given at the "Ask" prompt, keyed by host.
+    static func microphoneAnswer(for host: String) -> Bool? {
+        (defaults.dictionary(forKey: "microphoneSites") as? [String: Bool])?[host.lowercased()]
+    }
+
+    static func setMicrophoneAnswer(_ allowed: Bool, for host: String) {
+        var sites = defaults.dictionary(forKey: "microphoneSites") as? [String: Bool] ?? [:]
+        sites[host.lowercased()] = allowed
+        defaults.set(sites, forKey: "microphoneSites")
+    }
+
+    /// Forget every remembered site answer, so "Ask" prompts again.
+    static func clearMicrophoneAnswers() {
+        defaults.removeObject(forKey: "microphoneSites")
     }
 
     /// Show the debug overlay (lock state, input, stream stats).

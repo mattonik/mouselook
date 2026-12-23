@@ -4,9 +4,14 @@ import WebKit
 /// The ⋯ button in the bottom-left corner and its menu.
 extension BrowserViewController {
     func setUpMenuButton() {
-        menuButton.setImage(UIImage(systemName: "ellipsis.circle.fill"), for: .normal)
+        // A dark disc behind a white glyph: visible on light and dark pages alike.
+        menuButton.setImage(UIImage(systemName: "ellipsis"), for: .normal)
         menuButton.tintColor = .white
-        menuButton.alpha = 0.6
+        menuButton.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        menuButton.layer.cornerRadius = 18
+        menuButton.layer.borderWidth = 1
+        menuButton.layer.borderColor = UIColor.white.withAlphaComponent(0.35).cgColor
+        menuButton.alpha = Self.menuButtonAlpha
         menuButton.showsMenuAsPrimaryAction = true
         menuButton.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
             completion(self?.menuItems() ?? [])
@@ -19,6 +24,44 @@ extension BrowserViewController {
             menuButton.widthAnchor.constraint(equalToConstant: 36),
             menuButton.heightAnchor.constraint(equalToConstant: 36),
         ])
+    }
+
+    static let menuButtonAlpha: CGFloat = 0.85
+
+    /// "Close" pill at the top left, for a page a new-tab link replaced the
+    /// current one with. Tapping it goes back to where the link was clicked.
+    func setUpCloseTabButton() {
+        var config = UIButton.Configuration.filled()
+        config.title = "Close"
+        config.image = UIImage(systemName: "xmark")
+        config.imagePadding = 6
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = UIColor.black.withAlphaComponent(0.65)
+        config.baseForegroundColor = .white
+        closeTabButton.configuration = config
+        closeTabButton.alpha = 0
+        closeTabButton.addAction(UIAction { [weak self] _ in
+            guard let self, let origin = self.newTabOrigin else { return }
+            self.hideCloseTab()
+            self.webView.go(to: origin)
+        }, for: .touchUpInside)
+        closeTabButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(closeTabButton)
+        NSLayoutConstraint.activate([
+            closeTabButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            closeTabButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+        ])
+    }
+
+    func showCloseTab(returningTo origin: WKBackForwardListItem?) {
+        guard let origin else { return }
+        newTabOrigin = origin
+        UIView.animate(withDuration: 0.2) { self.closeTabButton.alpha = 1 }
+    }
+
+    func hideCloseTab() {
+        newTabOrigin = nil
+        UIView.animate(withDuration: 0.2) { self.closeTabButton.alpha = 0 }
     }
 
     private func menuItems() -> [UIMenuElement] {
@@ -34,7 +77,18 @@ extension BrowserViewController {
         let settings = UIAction(title: "Settings…", image: UIImage(systemName: "gearshape")) { [weak self] _ in
             self?.showSettings()
         }
-        return [servicesSection(), navigation, settings].compactMap { $0 }
+        return [servicesSection(), navigation, testSitesMenu(), settings].compactMap { $0 }
+    }
+
+    /// Tester builds only (see TesterSites): pages for trying features by hand.
+    private func testSitesMenu() -> UIMenu? {
+        guard TesterSites.isEnabled else { return nil }
+        let actions = TesterSites.all.map { site in
+            UIAction(title: site.title, subtitle: site.detail, image: UIImage(systemName: "testtube.2")) { [weak self] _ in
+                self?.loadPage(site.url)
+            }
+        }
+        return UIMenu(title: "Test sites", image: UIImage(systemName: "wrench.and.screwdriver"), children: actions)
     }
 
     /// Switch between services straight from the menu (no chooser, no Get
@@ -62,14 +116,20 @@ extension BrowserViewController {
             field.autocapitalizationType = .none
             field.autocorrectionType = .no
             field.clearButtonMode = .whileEditing
+            field.returnKeyType = .go
         }
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Open", style: .default) { [weak self] _ in
+        let open: () -> Void = { [weak self] in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
             // "Any website" has no home of its own: the page opened is it.
             if ServiceProfile.current.id == ServiceProfile.generic.id { Settings.homeURL = url }
             self?.loadPage(url)
-        })
+        }
+        // Return on the keyboard does what the Open button does.
+        alert.textFields?.first?.addAction(UIAction { [weak alert] _ in
+            alert?.dismiss(animated: true, completion: open)
+        }, for: .primaryActionTriggered)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Open", style: .default) { _ in open() })
         alert.addAction(UIAlertAction(title: "Open and set as Home", style: .default) { [weak self] _ in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
             Settings.homeURL = url

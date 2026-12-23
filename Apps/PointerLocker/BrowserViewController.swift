@@ -21,6 +21,10 @@ final class BrowserViewController: UIViewController {
     weak var root: RootViewController?
     let bridge = MouseBridge()
     let menuButton = UIButton(type: .system)
+    /// Shown after a new-tab link replaced the page: closes that "tab" by
+    /// going back to the page it was opened from.
+    let closeTabButton = UIButton(type: .system)
+    var newTabOrigin: WKBackForwardListItem?
     private let toast = ToastView()
     private let statusOverlay = StatusOverlayView()
     private let loadingView = LoadingView()
@@ -93,6 +97,7 @@ final class BrowserViewController: UIViewController {
         statusOverlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(statusOverlay)
         setUpMenuButton() // above the overlay, so Back/Home stay reachable
+        setUpCloseTabButton()
         toast.install(in: view)
         watchNetwork()
         setUpUnlockGesture()
@@ -226,7 +231,9 @@ final class BrowserViewController: UIViewController {
         let host = parent ?? self // the root asks this controller via childViewControllerForPointerLock
         host.setNeedsUpdateOfPrefersPointerLocked()
         host.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
-        UIView.animate(withDuration: 0.2) { self.menuButton.alpha = locked ? 0 : 0.6 }
+        UIView.animate(withDuration: 0.2) { self.menuButton.alpha = locked ? 0 : Self.menuButtonAlpha
+            self.closeTabButton.alpha = locked || self.newTabOrigin == nil ? 0 : 1
+        }
 
         if locked {
             focusWebView()
@@ -511,6 +518,10 @@ extension BrowserViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // The first page is up: the loading cover goes (it's shown only once).
         loadingView.hide()
+        // The new-tab page is gone (the user navigated back past it): no Close.
+        if let origin = newTabOrigin, !webView.backForwardList.backList.contains(origin) {
+            hideCloseTab()
+        }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

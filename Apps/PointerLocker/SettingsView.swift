@@ -104,7 +104,10 @@ struct SettingsView: View {
         }
         .onChange(of: sensitivity) { Settings.sensitivity = sensitivity }
         .onChange(of: invertY) { Settings.invertY = invertY }
-        .onChange(of: microphone) { Settings.microphone = microphone }
+        .onChange(of: microphone) {
+            Settings.microphone = microphone
+            if microphone == .ask { Settings.clearMicrophoneAnswers() }
+        }
         .onChange(of: useIdentity) { Settings.useServiceIdentity = useIdentity }
         .onChange(of: debugHUD) { Settings.debugHUD = debugHUD }
         .preferredColorScheme(.dark)
