@@ -29,6 +29,18 @@ extension BrowserViewController: WKUIDelegate {
         presentDialog(alert, orElse: { completionHandler(false) })
     }
 
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        let alert = UIAlertController(title: Self.dialogTitle(frame), message: prompt, preferredStyle: .alert)
+        alert.addTextField { $0.text = defaultText }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in
+            completionHandler(alert.textFields?.first?.text ?? "")
+        })
+        presentDialog(alert, orElse: { completionHandler(nil) })
+    }
+
     /// Answer microphone requests from the saved setting, so WebKit doesn't ask
     /// on every page load. "Ask" shows one prompt and remembers the answer.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
@@ -39,16 +51,19 @@ extension BrowserViewController: WKUIDelegate {
         case .allow: decisionHandler(.grant)
         case .deny: decisionHandler(.deny)
         case .ask:
+            if let known = Settings.microphoneAnswer(for: origin.host) {
+                return decisionHandler(known ? .grant : .deny)
+            }
             let alert = UIAlertController(
                 title: "Allow \(origin.host) to use the microphone?",
-                message: "For voice chat in games. You can change this in ⋯ ▸ Settings… ▸ Microphone.",
+                message: "For voice chat in games. Your answer is remembered for this site. Change it in ⋯ ▸ Settings… ▸ Microphone.",
                 preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Don't Allow", style: .cancel) { _ in
-                Settings.microphone = .deny
+                Settings.setMicrophoneAnswer(false, for: origin.host)
                 decisionHandler(.deny)
             })
             alert.addAction(UIAlertAction(title: "Allow", style: .default) { _ in
-                Settings.microphone = .allow
+                Settings.setMicrophoneAnswer(true, for: origin.host)
                 decisionHandler(.grant)
             })
             presentDialog(alert, orElse: { decisionHandler(.prompt) })
