@@ -77,7 +77,18 @@ extension BrowserViewController {
         let settings = UIAction(title: "Settings…", image: UIImage(systemName: "gearshape")) { [weak self] _ in
             self?.showSettings()
         }
-        return [servicesSection(), navigation, settings].compactMap { $0 }
+        return [servicesSection(), navigation, testSitesMenu(), settings].compactMap { $0 }
+    }
+
+    /// Tester builds only (see TesterSites): pages for trying features by hand.
+    private func testSitesMenu() -> UIMenu? {
+        guard TesterSites.isEnabled else { return nil }
+        let actions = TesterSites.all.map { site in
+            UIAction(title: site.title, subtitle: site.detail, image: UIImage(systemName: "testtube.2")) { [weak self] _ in
+                self?.loadPage(site.url)
+            }
+        }
+        return UIMenu(title: "Test sites", image: UIImage(systemName: "wrench.and.screwdriver"), children: actions)
     }
 
     /// Switch between services straight from the menu (no chooser, no Get
