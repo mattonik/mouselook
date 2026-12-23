@@ -45,6 +45,9 @@ final class BrowserViewController: UIViewController {
     /// The page held the lock when the scene went inactive; cleared when it's
     /// active again (or the user releases the lock).
     private var lockSuspended = false
+    /// The page wants the mouse but the window isn't full screen. The lock is
+    /// taken again when the window grows back (see windowSizeChanged).
+    private var waitingForFullScreen = false
     private var lastUnlock: Date?
     private var observers: [NSObjectProtocol] = []
 
@@ -234,17 +237,24 @@ final class BrowserViewController: UIViewController {
             // UIKit only honours pointer lock for a full-screen, frontmost scene.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self] in
                 guard let self, self.pageWantsLock, !self.isSystemPointerLocked else { return }
-                self.toast.show("The pointer isn't locked, so it can leave the page. Make the app full screen to lock it.")
+                if self.isFullScreen {
+                    self.toast.show("The pointer isn't locked, so it can leave the page. Make the app full screen to lock it.")
+                } else {
+                    self.waitingForFullScreen = true
+                    self.toast.show(WindowFit.prompt)
+                }
                 DiagnosticsLog.shared.record("lock-refused", self.lockRefusalDetail(sinceUnlock: sinceUnlock))
             }
         } else {
             lastUnlock = Date()
+            waitingForFullScreen = false
         }
     }
 
     /// Release from the native side; the page is told via `pointerlockchange`.
     func forceUnlock() {
         lockSuspended = false
+        waitingForFullScreen = false
         guard pageWantsLock else { return }
         webView.evaluateJavaScript("window.__pointerLocker&&window.__pointerLocker.forceUnlock()", completionHandler: nil)
         setPageLock(false)
@@ -267,9 +277,8 @@ final class BrowserViewController: UIViewController {
 
     /// Whether the window fills the screen, which iPadOS requires for pointer lock.
     private var isFullScreen: Bool {
-        let window = view.window?.bounds.size ?? .zero
-        let screen = view.window?.windowScene?.screen.bounds.size ?? .zero
-        return window == screen || window == CGSize(width: screen.height, height: screen.width)
+        WindowFit.isFullScreen(window: view.window?.bounds.size ?? .zero,
+                               screen: view.window?.windowScene?.screen.bounds.size ?? .zero)
     }
 
     private func observeSystemState() {
@@ -296,11 +305,16 @@ final class BrowserViewController: UIViewController {
         let nowLocked = isSystemPointerLocked
         defer { systemLocked = nowLocked }
         guard systemLocked, !nowLocked, pageWantsLock, !lockSuspended, isSceneActive else { return }
-        // Slide Over, Split View or a Stage Manager window: no lock until the
-        // app is full screen again, so let the page know.
+        // A resized window, Slide Over or Split View: iPadOS gives no lock until
+        // the app is full screen again. Pause like a background switch (the page
+        // keeps its lock, so no "click to resume" screen), say what to do, and
+        // take the lock back when the window grows.
         guard isFullScreen else {
             DiagnosticsLog.shared.record("lock-lost", "not full screen")
-            return forceUnlock()
+            waitingForFullScreen = true
+            suspendLock()
+            toast.show(WindowFit.prompt)
+            return
         }
         // Otherwise it's brief (a banner, an alert): keep the page's lock and
         // ask for the pointer again rather than drop the game to its "click to
@@ -326,6 +340,9 @@ final class BrowserViewController: UIViewController {
     /// arrives as usual).
     private func resumeLock() {
         guard lockSuspended else { return }
+        // Still in a small window: stay paused until it grows back.
+        guard !waitingForFullScreen || isFullScreen else { return }
+        waitingForFullScreen = false
         lockSuspended = false
         if pageWantsLock { bridge.isActive = lastLockMode == "polyfill" }
         webView.evaluateJavaScript("window.__pointerLocker&&window.__pointerLocker.resume()") { result, _ in
@@ -333,6 +350,24 @@ final class BrowserViewController: UIViewController {
         }
         focusWebView()
         requestSystemLock()
+    }
+
+    /// The window was resized. Back to full screen, the lock the page still
+    /// wants is taken again; no click is needed.
+    private func windowSizeChanged() {
+        guard waitingForFullScreen, isFullScreen, pageWantsLock else { return }
+        DiagnosticsLog.shared.record("lock-regain", "full screen again")
+        if lockSuspended {
+            resumeLock()
+        } else {
+            waitingForFullScreen = false
+            requestSystemLock()
+        }
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.windowSizeChanged() }
     }
 
     /// Keyboard focus to the page, so it gets its keys and sees its window as

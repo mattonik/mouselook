@@ -51,9 +51,10 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         # Deliver trackpad/mouse as pointer events, required for pointer lock.
         UIApplicationSupportsIndirectInputEvents: true
-        # Pointer lock is only granted to a full-screen scene; opt out of
-        # Split View / Slide Over (ignored by Stage Manager and newer windowing).
-        UIRequiresFullScreen: true
+        # No UIRequiresFullScreen: Apple deprecated it (TN3192) and will ignore
+        # it, so the app is a resizable window. Pointer lock still needs a full
+        # screen scene; BrowserViewController pauses the lock in a smaller
+        # window, asks for the full screen and takes the lock back when it fits.
         UIStatusBarHidden: true
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationLandscapeLeft

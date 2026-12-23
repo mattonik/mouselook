@@ -107,8 +107,10 @@ menus). GeForce NOW maps that combination on Safari. You can also remap Caps
 Lock to Escape under Settings ▸ General ▸ Keyboard ▸ Hardware Keyboard ▸
 Modifier Keys.
 
-The lock is also released automatically when the page navigates or the app
-stops being full screen (Slide Over, Split View, a Stage Manager window).
+The lock is released automatically when the page navigates. If the window stops
+being full screen (resized, Slide Over, Split View, Stage Manager), the lock
+pauses and a message asks you to maximize the window; the lock comes back by
+itself, without a click, when it is full screen again.
 Switching apps, opening Control Center or a system alert only pauses the
 mouse: held buttons and keys are let go, and the lock is back when you return,
 without a click. If the page dropped the lock while the app was away, the app
