@@ -29,7 +29,7 @@ enum ReadinessCopy {
         let title = state == .fullScreen ? "Full screen" : "Switch to full screen"
         let detail = state == .fullScreen
             ? wording.lockReady
-            : "To lock the mouse, the app needs the full screen. Maximize the window, or turn on Full Screen Apps in Settings ▸ Multitasking & Gestures."
+            : "To lock the mouse, the app needs the full screen. Maximize the window (drag it to fill the screen, or use its full-screen button)."
         return Row(title: title, detail: detail)
     }
 }
