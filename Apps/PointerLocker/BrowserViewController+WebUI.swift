@@ -44,11 +44,22 @@ extension BrowserViewController: WKUIDelegate {
                  completionHandler: @escaping (String?) -> Void) {
         let alert = UIAlertController(title: Self.dialogTitle(frame), message: prompt, preferredStyle: .alert)
         alert.addTextField { $0.text = defaultText }
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+        var answered = false
+        let answer: (String?) -> Void = { text in
+            guard !answered else { return }
+            answered = true
+            completionHandler(text)
+        }
+        // Return on the keyboard does what OK does.
+        alert.textFields?.first?.addAction(UIAction { [weak alert] _ in
+            let text = alert?.textFields?.first?.text ?? ""
+            alert?.dismiss(animated: true) { answer(text) }
+        }, for: .primaryActionTriggered)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in answer(nil) })
         alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in
-            completionHandler(alert.textFields?.first?.text ?? "")
+            answer(alert.textFields?.first?.text ?? "")
         })
-        presentDialog(alert, orElse: { completionHandler(nil) })
+        presentDialog(alert, orElse: { answer(nil) })
     }
 
     /// Answer microphone requests from the saved setting, so WebKit doesn't ask

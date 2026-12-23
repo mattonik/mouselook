@@ -116,14 +116,20 @@ extension BrowserViewController {
             field.autocapitalizationType = .none
             field.autocorrectionType = .no
             field.clearButtonMode = .whileEditing
+            field.returnKeyType = .go
         }
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Open", style: .default) { [weak self] _ in
+        let open: () -> Void = { [weak self] in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
             // "Any website" has no home of its own: the page opened is it.
             if ServiceProfile.current.id == ServiceProfile.generic.id { Settings.homeURL = url }
             self?.loadPage(url)
-        })
+        }
+        // Return on the keyboard does what the Open button does.
+        alert.textFields?.first?.addAction(UIAction { [weak alert] _ in
+            alert?.dismiss(animated: true, completion: open)
+        }, for: .primaryActionTriggered)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Open", style: .default) { _ in open() })
         alert.addAction(UIAlertAction(title: "Open and set as Home", style: .default) { [weak self] _ in
             guard let url = Self.normalizedURL(alert.textFields?.first?.text) else { return }
             Settings.homeURL = url
