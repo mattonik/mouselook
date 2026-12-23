@@ -12,6 +12,7 @@ extension BrowserViewController: WKUIDelegate {
         // calls (sign-in) keep the popup, since they talk back via window.opener.
         if navigationAction.navigationType == .linkActivated,
            let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            showCloseTab(returningTo: webView.backForwardList.currentItem)
             webView.load(navigationAction.request)
             return nil
         }
