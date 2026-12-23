@@ -7,9 +7,18 @@ extension BrowserViewController: WKUIDelegate {
                  createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction,
                  windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // A plain link with target=_blank is navigation, not a sign-in popup:
+        // open it in this view rather than a sheet. Scripted window.open()
+        // calls (sign-in) keep the popup, since they talk back via window.opener.
+        if navigationAction.navigationType == .linkActivated,
+           let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            webView.load(navigationAction.request)
+            return nil
+        }
         // Sign-in flows open popups and talk back via window.opener, so they
         // need a real child web view built from the supplied configuration.
         let popup = PopupViewController(configuration: configuration, userAgent: webView.customUserAgent)
+        popup.onOpenInBrowser = { [weak self] url in self?.loadPage(url) }
         present(UINavigationController(rootViewController: popup), animated: true)
         return popup.webView
     }
